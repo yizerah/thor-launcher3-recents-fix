@@ -2,6 +2,7 @@
 # usage (root, on device): sh promote.sh start|finish|restore|install
 D=/data/local/tmp/thorrecents
 N=Launcher3QuickStepEX6
+APK=$D/thor-recents.apk
 P=com.android.launcher3
 SRC=$D/$N
 DST=/system_ext/priv-app/$N
@@ -17,7 +18,7 @@ check_stock() {
 
 place_apk() {
     mkdir -p $SRC
-    cp $D/$N.apk $SRC/$N.apk
+    cp $APK $SRC/$N.apk
     chown -R root:root $SRC
     chmod 755 $SRC
     chmod 644 $SRC/$N.apk
@@ -70,16 +71,19 @@ watch)
     restart_and_wait "$2"
     ;;
 finish)
-    pm install -r $D/$N.apk
+    pm install -r $APK
     drop_cache
     setsid sh -c 'sleep 3; reboot' </dev/null >/dev/null 2>&1 &
     ;;
 install)
-    pm install -r $D/$N.apk && exit 0
+    setsid sh $D/promote.sh run </dev/null >$D/install.log 2>&1 &
+    ;;
+run)
+    pm install -r $APK && exit 0
     check_stock
     mount_over
     restart_and_wait "$(pidof system_server)"
-    pm install -r $D/$N.apk
+    pm install -r $APK
     drop_cache
     reboot
     ;;

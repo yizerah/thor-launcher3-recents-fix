@@ -87,4 +87,6 @@ subprocess.run([sys.executable, '-I', os.path.expanduser('~/Desktop/git/thor/0to
 sha = hashlib.sha256(open(OUT + '/thor-recents.apk', 'rb').read()).hexdigest()
 script = open(ROOT + '/tools/thor-recents-install.sh', encoding='utf-8').read()
 assert script.count('@SHA256@') == 1
-open(OUT + '/thor-recents-install.sh', 'w', encoding='utf-8', newline='\n').write(script.replace('@SHA256@', sha))
+script = script.replace('@SHA256@', sha)
+assert len(script) <= 255  # the Thor's root service cuts off the rest
+open(OUT + '/thor-recents-install.sh', 'w', encoding='utf-8', newline='\n').write(script)
