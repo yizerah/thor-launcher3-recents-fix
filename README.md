@@ -67,6 +67,7 @@ Go to Settings → Thor settings → **Run script as Root**, then select `thor-r
 If nothing happens at all, check these:
 
 - `Force SeLinux` is off.
+- Internal storage has free space.
 - Your Thor is on OTA V1.0.0.492. The script doesn't touch any other version of the stock app.
 - `thor-recents.apk` matches the script. Delete both files from `Download/` before you download them again, so the names stay exact.
 
