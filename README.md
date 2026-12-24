@@ -49,7 +49,7 @@ The installer uses the "Run script as Root" option built into the Thor's setting
 
 Put `thor-recents.apk` and `thor-recents-install.sh` in the **`Download/`** folder on internal storage.
 
-**The file names and location must match exactly.**
+**The file names and location must match exactly, and both files must come from the same release.** The script only installs the exact APK it was released with.
 
 #### 2. Close running apps
 
@@ -63,6 +63,8 @@ Go to Settings → Thor settings → **Run script as Root**, then select `thor-r
 
 1. The screen restarts first. **Don't touch the device after this.**
 2. About a minute after you ran the script, the device reboots by itself.
+
+If nothing happens at all, `thor-recents.apk` is missing or doesn't match the script. Download both files again.
 
 ### Updating
 
@@ -82,7 +84,7 @@ Once you've installed it this way, just open the new APK, or run the script agai
 | File | What it does |
 |---|---|
 | `build.py` | Builds `out/thor-recents.apk` and `out/thor-recents-install.sh` from `original/`. The stock APK, the smali jars and the signing script aren't included here. |
-| `tools/thor-recents-install.sh` | A one-liner that starts the install without a PC. It extracts `promote.sh` from the APK and runs it. |
+| `tools/thor-recents-install.sh` | A one-liner that starts the install without a PC. It checks the APK's SHA-256, which `build.py` fills in, then extracts `promote.sh` from the APK and runs it. |
 | `tools/promote.sh` | Runs as root on the device: `install`, `start`, `finish`, `restore`. |
 | `demo/` | Replays the taps used to record the bug (`demo.sh`) and the fix (`demo_fixed.sh`). |
 

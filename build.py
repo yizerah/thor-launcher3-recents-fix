@@ -1,6 +1,6 @@
 # Builds the fixed launcher3 (Recents) from the APK pulled off the Thor.
 # usage: python -I build.py   ->  out/thor-recents.apk, out/thor-recents-install.sh
-import os, shutil, subprocess, sys, zipfile
+import hashlib, os, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = ROOT + '/original/Launcher3QuickStepEX6.apk'
@@ -84,4 +84,7 @@ with zipfile.ZipFile(WORK + '/unsigned.apk', 'w') as dst:
         dst.write(f'{ROOT}/{f}', 'assets/' + os.path.basename(f), zipfile.ZIP_DEFLATED)
 
 subprocess.run([sys.executable, '-I', os.path.expanduser('~/Desktop/git/thor/0tools/sign-apk.py'), WORK + '/unsigned.apk', OUT + '/thor-recents.apk'], check=True)
-shutil.copy(ROOT + '/tools/thor-recents-install.sh', OUT)
+sha = hashlib.sha256(open(OUT + '/thor-recents.apk', 'rb').read()).hexdigest()
+script = open(ROOT + '/tools/thor-recents-install.sh', encoding='utf-8').read()
+assert script.count('@SHA256@') == 1
+open(OUT + '/thor-recents-install.sh', 'w', encoding='utf-8', newline='\n').write(script.replace('@SHA256@', sha))
