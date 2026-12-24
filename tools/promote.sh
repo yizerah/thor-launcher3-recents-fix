@@ -18,7 +18,9 @@ check_stock() {
 
 place_apk() {
     mkdir -p $SRC
-    cp $APK $SRC/$N.apk || { echo "copy failed, nothing changed"; exit 1; }
+    cp $APK $SRC/$N.apk
+    # cp reports success even when the disk is full
+    cmp $APK $SRC/$N.apk || { echo "copy failed, nothing changed"; exit 1; }
     chown -R root:root $SRC
     chmod 755 $SRC
     chmod 644 $SRC/$N.apk
