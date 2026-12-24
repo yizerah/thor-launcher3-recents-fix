@@ -64,11 +64,15 @@ Go to Settings → Thor settings → **Run script as Root**, then select `thor-r
 1. The screen restarts first. **Don't touch the device after this.**
 2. About a minute after you ran the script, the device reboots by itself.
 
-If nothing happens at all, `thor-recents.apk` is missing or doesn't match the script. Download both files again.
+If nothing happens at all, check these:
+
+- `Force SeLinux` is off.
+- Your Thor is on OTA V1.0.0.492. The script doesn't touch any other version of the stock app.
+- `thor-recents.apk` matches the script. Delete both files from `Download/` before you download them again, so the names stay exact.
 
 ### Updating
 
-Once you've installed it this way, just open the new APK, or run the script again. It doesn't reboot.
+Once you've installed it this way, just open the new APK. Or replace **both** files in `Download/` with the new release and run the script again. It doesn't reboot.
 
 ## Reverting
 
