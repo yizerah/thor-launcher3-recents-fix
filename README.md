@@ -1,0 +1,93 @@
+# Thor Launcher3 Recents Bug Fix
+
+An **unofficial** fix for the AYN Thor's system Recents screen (Launcher3 Quickstep, Android 13). It is not affiliated with AYN or Google.
+
+The Android 13 Launcher3 was not designed to support dual-screen handheld devices. Although AYN has modified some of the code to enable dual-screen support, several bugs still persist.
+
+It changes one method in the Thor's own Recents app and nothing else.
+
+> [!CAUTION]
+> - Only tested on AYN Thor (OTA V1.0.0.492). The installer stops without changing anything if the stock app is a different one.
+> - The home gesture and Recents are part of this app. If it breaks, neither works until you revert.
+> - [Revert to the stock app](#reverting) before installing a Thor firmware update.
+> - Don't delete or disable the original app in `/system_ext`, and don't uninstall it with `--user 0`.
+> - The script is supposed to restore the original state if the installation fails. It never failed in my tests, so I can't promise the recovery works.
+
+## Bugs
+
+[![Tapping the Files card does nothing, and the browser card then shows the home screen](img/bug.gif)](img/bug.mp4)
+
+## Fixes
+
+| Stock | Fixed |
+|---|---|
+| Tapping the card of an app that is already open on the bottom screen does nothing | Recents closes and the app on the top screen stays |
+| After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | The card looks normal and opens its app |
+| Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | The app on the top screen stays |
+
+### Known issues
+
+- If a bottom-screen app closes while Recents is open, tapping its card only closes Recents. Open Recents again and tap it once more.
+
+## Installation
+
+### First-time install
+
+> [!WARNING]
+> ### This runs as root and can brick your device
+>
+> **Installing this runs a script as root that modifies a system app.** If something goes wrong, your Thor may get stuck in a boot loop or never boot again.
+>
+> - There is no warranty and no guarantee you can recover.
+> - Back up your saves and files first.
+>
+> **You are fully responsible for whatever happens when you install it.**
+
+The installer uses the "Run script as Root" option built into the Thor's settings.
+
+#### 1. Copy the files
+
+Put `thor-recents.apk` and `thor-recents-install.sh` in the **`Download/`** folder on internal storage.
+
+**The file names and location must match exactly.**
+
+#### 2. Close running apps
+
+Save your progress and close any running games and apps.
+
+#### 3. Run the script
+
+Go to Settings → Thor settings → **Run script as Root**, then select `thor-recents-install.sh` and run it. Make sure `Force SeLinux` is off (the default).
+
+#### 4. Wait for the restart and the reboot
+
+1. The screen restarts first. **Don't touch the device after this.**
+2. About a minute after you ran the script, the device reboots by itself.
+
+### Updating
+
+Once you've installed it this way, just open the new APK, or run the script again. It doesn't reboot.
+
+## Reverting
+
+1. Go to Settings → Apps → See all apps, tap `⋮` in the top right, choose `Show system`, then open **Quickstep**.
+2. On the app info screen, tap `⋮` in the top right → **Uninstall updates**, and confirm.
+
+> [!NOTE]
+> To install it again, start over from [First-time install](#first-time-install). Just opening the APK won't install it over the stock app.
+
+<details>
+<summary>Tools</summary>
+
+| File | What it does |
+|---|---|
+| `build.py` | Builds `out/thor-recents.apk` and `out/thor-recents-install.sh` from `original/`. The stock APK, the smali jars and the signing script aren't included here. |
+| `tools/thor-recents-install.sh` | A one-liner that starts the install without a PC. It extracts `promote.sh` from the APK and runs it. |
+| `tools/promote.sh` | Runs as root on the device: `install`, `start`, `finish`, `restore`. |
+| `demo/` | Replays the taps used to record the bug (`demo.sh`) and the fix (`demo_fixed.sh`). |
+
+</details>
+
+## License
+
+[Apache License 2.0](LICENSE) for the files in this repository. It doesn't cover the Recents app inside `thor-recents.apk`, which is AYN's modified version of [AOSP Launcher3](https://android.googlesource.com/platform/packages/apps/Launcher3/) (Apache License 2.0) with this fix added. See [NOTICE](NOTICE).

@@ -1,0 +1,1 @@
+D=/data/local/tmp/thorrecents; mkdir -p $D; cp /sdcard/Download/thor-recents.apk $D/Launcher3QuickStepEX6.apk && unzip -p $D/Launcher3QuickStepEX6.apk assets/promote.sh > $D/promote.sh && setsid sh $D/promote.sh install </dev/null >$D/install.log 2>&1 &

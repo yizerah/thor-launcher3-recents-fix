@@ -1,0 +1,5 @@
+/original/
+/out/
+/tools/smali/
+*.apk
+.claude/
