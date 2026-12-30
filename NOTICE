@@ -6,22 +6,21 @@ modified version of Android Launcher3 (platform/packages/apps/Launcher3,
 Android 13), Copyright (C) The Android Open Source Project, licensed under the
 Apache License, Version 2.0.
 
-Changes made to AYN's app by yizerah in December 2026:
+Changes made to AYN's app by yizerah in December 2026 (the changed classes are
+in classes6.dex, and short names are in com.android.quickstep):
 
-- com.android.quickstep.views.TaskView.launchTaskAnimated (classes6.dex) was
-  changed so that picking a bottom-screen app in Recents on the top screen
-  brings only that app forward and closes Recents.
+- views.TaskView.launchTaskAnimated was changed so that picking a bottom-screen
+  app in Recents on the top screen brings that app forward, closes Recents and
+  keeps the top screen's app.
 - views.RecentsView.onRecentsAnimationComplete and reset were changed to remember
-  the app Recents was opened from, so that it stays on the top screen after the
-  notification shade was opened.
-- In the same file, com.android.quickstep.TopTaskTracker.getCachedTopTask was
-  changed to keep the top screen's app first.
-- AbsSwipeUpHandler, OverviewCommandHelper.getNextTask,
-  views.RecentsView.getNextTaskView and
-  com.android.launcher3.uioverrides.QuickstepLauncher.onStateSetEnd were
-  changed, and
-  views.RecentsView.topScreenTask was added, so that switching to the previous
-  app on the top screen skips bottom-screen apps.
+  the app Recents was opened from, so that launchTaskAnimated can open it again
+  when Recents is part of the home screen.
+- TopTaskTracker.getCachedTopTask was changed to keep the top screen's app first.
+- AbsSwipeUpHandler.setupRecentsViewUi and isScrollingToNewTask,
+  OverviewCommandHelper.getNextTask, views.RecentsView.getNextTaskView and
+  com.android.launcher3.uioverrides.QuickstepLauncher.onStateSetEnd were changed,
+  and views.RecentsView.topScreenTask was added, so that switching to the
+  previous app on the top screen skips bottom-screen apps.
 - RecentsActivity.onDestroy was changed to unregister its screen-off receiver
   only on the bottom screen.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.

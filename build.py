@@ -28,7 +28,8 @@ LAUNCH = f'''    iget v2, v4, {KEY}->displayId:I
 # Recents. startActivityFromRecents would swap the top app for the home screen without telling
 # the launcher, and never closes Recents if the app is already in front. Once the notification
 # shade was pulled down the animation is over and Recents is an ordinary task: send it to the back.
-# If Recents is part of the home screen instead, open the app it was opened from again.
+# If Recents is part of the home screen instead, first reopen the app it was opened from. The picked
+# app must get the focus last.
 LAUNCH_FIX = f'''    iget v2, v4, {KEY}->displayId:I
 
     invoke-direct {{p0}}, {Q}TaskView;->getRootViewDisplayId()I
@@ -75,7 +76,7 @@ LAUNCH_FIX = f'''    iget v2, v4, {KEY}->displayId:I
     .line 717
     :cond_3e
 '''
-# The app Recents was opened from, kept after the animation ends until Recents closes.
+# mLastTaskId is the app Recents was opened from, kept after the animation ends until Recents closes.
 RUNNING = '''.field protected mRunningTaskViewId:I
 '''
 ENDED = '''    .line 5186
@@ -94,8 +95,9 @@ RESET = '''    .line 2224
 '''
 RESET_FIX = f'''    iput v0, p0, {RV}->mLastTaskId:I
 {RESET}'''
-# Asks the system again whenever the list doesn't start with the top screen's app. onTaskMovedToFront
-# keeps that app first, so the tasks are added from the oldest on.
+# Asks the system again whenever the list doesn't start with the top screen's app. A picture-in-picture
+# app doesn't count, since it is dropped from the result. onTaskMovedToFront keeps the top screen's
+# app first, so the tasks are added from the oldest on.
 STALE = '''    invoke-virtual {v0}, Ljava/util/LinkedList;->isEmpty()Z
 
     move-result v0
@@ -106,6 +108,9 @@ STALE_FIX = f'''    invoke-virtual {{v0}}, Ljava/util/LinkedList;->peekFirst()Lj
     move-result-object v0
     check-cast v0, {TI}
     if-eqz v0, :fill
+    iget v1, v0, {TI}->taskId:I
+    iget v2, p0, {TT}->mPinnedTaskId:I
+    if-eq v1, v2, :fill
     iget v0, v0, {TI}->displayId:I
     if-eqz v0, :cond_33
     :fill
@@ -123,8 +128,8 @@ FILL_FIX = f'''    array-length v1, v0
     goto :older
 '''
 # A second press of Recents or a sideways swipe on the top screen skips the bottom screen's apps.
-# topScreenTask(index, step) returns the first card from index on that isn't one of them, or -1. On
-# the bottom screen it returns index unchanged.
+# topScreenTask(index, step) returns the index of the first card from index on that isn't one of
+# them, or -1. On the bottom screen it returns index unchanged.
 STEP = '''    add-int/lit8 v0, v0, 0x1
 
 '''
