@@ -95,37 +95,52 @@ RESET = '''    .line 2224
 '''
 RESET_FIX = f'''    iput v0, p0, {RV}->mLastTaskId:I
 {RESET}'''
-# Asks the system again whenever the list doesn't start with the top screen's app. A picture-in-picture
-# app doesn't count, since it is dropped from the result. onTaskMovedToFront keeps the top screen's
-# app first, so the tasks are added from the oldest on.
-STALE = '''    invoke-virtual {v0}, Ljava/util/LinkedList;->isEmpty()Z
+# The launcher takes the first task for the top screen's app. If its list has a bottom-screen app
+# first, ask the system instead and put the top screen's app first in the answer. p1, false until
+# then, marks that the system was asked.
+TOP = f'''    new-instance v1, {TT[:-1]}$$ExternalSyntheticLambda3;
 
-    move-result v0
+    invoke-direct {{v1, p0, p2}}, {TT[:-1]}$$ExternalSyntheticLambda3;-><init>({TT}Z)V
 
-    if-eqz v0, :cond_33
+    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->removeIf(Ljava/util/function/Predicate;)Z
 '''
-STALE_FIX = f'''    invoke-virtual {{v0}}, Ljava/util/LinkedList;->peekFirst()Ljava/lang/Object;
+TOP_FIX = f'''    :filter
+{TOP}
+    const/4 v1, 0x0
+    :next
+    invoke-virtual {{v0}}, Ljava/util/ArrayList;->size()I
+    move-result v2
+    if-ge v1, v2, :ask
+    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, {TI}
+    iget v2, v2, {TI}->displayId:I
+    if-eqz v2, :found
+    add-int/lit8 v1, v1, 0x1
+    goto :next
+    :found
+    if-eqz v1, :ordered
+    if-eqz p1, :ask
+    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->remove(I)Ljava/lang/Object;
+    move-result-object v2
+    const/4 v1, 0x0
+    invoke-virtual {{v0, v1, v2}}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+    goto :ordered
+    :ask
+    if-nez p1, :ordered
+    const/4 p1, 0x1
+    new-instance v0, {TT[:-1]}$$ExternalSyntheticLambda2;
+    invoke-direct {{v0}}, {TT[:-1]}$$ExternalSyntheticLambda2;-><init>()V
+    const-string v1, "getCachedTopTask.false"
+    invoke-static {{v1, v0}}, Lcom/android/launcher3/util/TraceHelper;->allowIpcs(Ljava/lang/String;Ljava/util/function/Supplier;)Ljava/lang/Object;
     move-result-object v0
-    check-cast v0, {TI}
-    if-eqz v0, :fill
-    iget v1, v0, {TI}->taskId:I
-    iget v2, p0, {TT}->mPinnedTaskId:I
-    if-eq v1, v2, :fill
-    iget v0, v0, {TI}->displayId:I
-    if-eqz v0, :cond_33
-    :fill
-'''
-FILL = f'''    iget-object v1, p0, {TT}->mOrderedTaskList:Ljava/util/LinkedList;
-
-    invoke-static {{v1, v0}}, Ljava/util/Collections;->addAll(Ljava/util/Collection;[Ljava/lang/Object;)Z
-'''
-FILL_FIX = f'''    array-length v1, v0
-    :older
-    add-int/lit8 v1, v1, -0x1
-    if-ltz v1, :cond_33
-    aget-object v2, v0, v1
-    invoke-virtual {{p0, v2}}, {TT}->onTaskMovedToFront({TI})V
-    goto :older
+    check-cast v0, [{TI}
+    invoke-static {{v0}}, Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+    move-result-object v1
+    new-instance v0, Ljava/util/ArrayList;
+    invoke-direct {{v0, v1}}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    goto :filter
+    :ordered
 '''
 # A second press of Recents or a sideways swipe on the top screen skips the bottom screen's apps.
 # topScreenTask(index, step) returns the index of the first card from index on that isn't one of
@@ -249,8 +264,7 @@ PATCHES = (
     ('views/RecentsView', RUNNING, RUNNING + '.field public mLastTaskId:I\n'),
     ('views/RecentsView', ENDED, ENDED_FIX),
     ('views/RecentsView', RESET, RESET_FIX),
-    ('TopTaskTracker', STALE, STALE_FIX),
-    ('TopTaskTracker', FILL, FILL_FIX),
+    ('TopTaskTracker', TOP, TOP_FIX),
     ('views/RecentsView', NEXT_REGS, NEXT_REGS.replace('2', '3')),
     ('views/RecentsView', STEP + NEXT, STEP + NEXT_FIX),
     ('OverviewCommandHelper', FIRST, FIRST_FIX),
