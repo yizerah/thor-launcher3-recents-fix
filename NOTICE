@@ -11,6 +11,9 @@ Changes made to AYN's app by yizerah in December 2026:
 - com.android.quickstep.views.TaskView.launchTaskAnimated (classes6.dex) was
   changed so that picking a bottom-screen app in Recents on the top screen
   brings only that app forward and closes Recents.
+- views.RecentsView.onRecentsAnimationComplete and reset were changed to remember
+  the app Recents was opened from, so that it stays on the top screen after the
+  notification shade was opened.
 - In the same file, com.android.quickstep.TopTaskTracker.getCachedTopTask was
   changed to keep the top screen's app first.
 - AbsSwipeUpHandler, OverviewCommandHelper.getNextTask,

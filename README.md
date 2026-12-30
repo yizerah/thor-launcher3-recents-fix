@@ -32,7 +32,6 @@ It changes a few methods in the Thor's own Recents app and nothing else.
 ### Known issues
 
 - If a bottom-screen app closes while Recents is open, tapping its card only closes Recents. Open Recents again and tap it once more.
-- If Quickstep is your home app, tapping a bottom-screen app's card after opening the notification shade in Recents still leaves the home screen on the top screen.
 
 ## Installation
 
