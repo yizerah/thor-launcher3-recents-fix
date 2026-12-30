@@ -14,6 +14,8 @@ Q = 'Lcom/android/quickstep/views/'
 RV = Q + 'RecentsView;'
 RA = 'Lcom/android/quickstep/RecentsActivity;'
 TI = 'Landroid/app/ActivityManager$RunningTaskInfo;'
+TT = 'Lcom/android/quickstep/TopTaskTracker;'
+AH = 'Lcom/android/quickstep/AbsSwipeUpHandler;'
 KEY = 'Lcom/android/systemui/shared/recents/model/Task$TaskKey;'
 RL = 'Lcom/android/launcher3/util/RunnableList;'
 SA = 'Lcom/android/launcher3/statemanager/StatefulActivity;'
@@ -60,32 +62,37 @@ LAUNCH_FIX = f'''    iget v2, v4, {KEY}->displayId:I
     .line 717
     :cond_3e
 '''
-# The launcher takes the first running task for the top screen's app. The system may list the bottom
-# screen's first after a launcher restart, and so does the cached list once the top app has died.
-TOP = '''    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->removeIf(Ljava/util/function/Predicate;)Z
+# Asks the system again whenever the list doesn't start with the top screen's app. onTaskMovedToFront
+# keeps that app first, so the tasks are added from the oldest on.
+STALE = '''    invoke-virtual {v0}, Ljava/util/LinkedList;->isEmpty()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_33
 '''
-TOP_FIX = TOP + f'''
-    const/4 v1, 0x0
-    :next
-    invoke-virtual {{v0}}, Ljava/util/ArrayList;->size()I
-    move-result v2
-    if-ge v1, v2, :ordered
-    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
-    move-result-object v2
-    check-cast v2, {TI}
-    iget p1, v2, {TI}->displayId:I
-    if-eqz p1, :found
-    add-int/lit8 v1, v1, 0x1
-    goto :next
-    :found
-    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->remove(I)Ljava/lang/Object;
-    const/4 v1, 0x0
-    invoke-virtual {{v0, v1, v2}}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
-    :ordered
+STALE_FIX = f'''    invoke-virtual {{v0}}, Ljava/util/LinkedList;->peekFirst()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, {TI}
+    if-eqz v0, :fill
+    iget v0, v0, {TI}->displayId:I
+    if-eqz v0, :cond_33
+    :fill
 '''
-# Switching to the previous app on the top screen, by a second press of Recents or a sideways swipe,
-# must pass over the bottom screen's apps. topScreenTask returns the first card from an index on
-# that isn't one of them, or -1.
+FILL = f'''    iget-object v1, p0, {TT}->mOrderedTaskList:Ljava/util/LinkedList;
+
+    invoke-static {{v1, v0}}, Ljava/util/Collections;->addAll(Ljava/util/Collection;[Ljava/lang/Object;)Z
+'''
+FILL_FIX = f'''    array-length v1, v0
+    :older
+    add-int/lit8 v1, v1, -0x1
+    if-ltz v1, :cond_33
+    aget-object v2, v0, v1
+    invoke-virtual {{p0, v2}}, {TT}->onTaskMovedToFront({TI})V
+    goto :older
+'''
+# A second press of Recents or a sideways swipe on the top screen skips the bottom screen's apps.
+# topScreenTask(index, step) returns the first card from index on that isn't one of them, or -1. On
+# the bottom screen it returns index unchanged.
 STEP = '''    add-int/lit8 v0, v0, 0x1
 
 '''
@@ -136,11 +143,23 @@ FIRST = f'''    const/4 v1, 0x0
 '''
 FIRST_FIX = f'''    invoke-virtual {{p1}}, {RV}->getNextTaskView(){Q}TaskView;
 '''
+# A swipe that continues the last one starts from the page that one reached, not the running task.
+CONTINUING = '''.field private mContinuingLastGesture:Z
+'''
+START = f'''    invoke-direct {{p0, v0}}, {AH}->updateSysUiFlags(F)V
+
+    .line 657
+'''
+START_FIX = START + f'''    iget-object v0, p0, {AH}->mRecentsView:{RV}
+    invoke-virtual {{v0}}, {RV}->getNextPage()I
+    move-result v0
+    iput v0, p0, {AH}->mStartPage:I
+'''
 SWIPE = '''.method private isScrollingToNewTask()Z
     .registers 5
 '''
-SWIPE_AT = '''    :cond_6
-    invoke-virtual {p0}, Lcom/android/quickstep/AbsSwipeUpHandler;->hasTargets()Z
+SWIPE_AT = f'''    :cond_6
+    invoke-virtual {{p0}}, {AH}->hasTargets()Z
 
     move-result v0
 
@@ -149,8 +168,12 @@ SWIPE_AT = '''    :cond_6
 SWIPE_FIX = f'''    :cond_6
     invoke-virtual {{v0}}, {RV}->getNextPage()I
     move-result v2
+    iget v3, p0, {AH}->mStartPage:I
+    iget-boolean v4, p0, {AH}->mContinuingLastGesture:Z
+    if-nez v4, :started
     invoke-virtual {{v0}}, {RV}->getRunningTaskIndex()I
     move-result v3
+    :started
     sub-int v4, v2, v3
     invoke-static {{v4}}, Ljava/lang/Integer;->signum(I)I
     move-result v4
@@ -165,7 +188,7 @@ SWIPE_FIX = f'''    :cond_6
     invoke-virtual {{v0, v4}}, {RV}->snapToPage(I)Z
     :settled
 ''' + SWIPE_AT.replace('    :cond_6\n', '')
-# The receiver is only registered on the bottom screen, along with mTaskAnimationManager.
+# Only the bottom screen registers the receiver and sets mTaskAnimationManager.
 DESTROY = f'''    iget-object v0, p0, {RA}->mScreenOffReceiver:Landroid/content/BroadcastReceiver;
 
     invoke-virtual {{p0, v0}}, {RA}->unregisterReceiver(Landroid/content/BroadcastReceiver;)V
@@ -176,10 +199,13 @@ DESTROY_FIX = f'''    iget-object v0, p0, {RA}->mTaskAnimationManager:Lcom/andro
 '''
 PATCHES = (
     ('views/TaskView', LAUNCH, LAUNCH_FIX),
-    ('TopTaskTracker', TOP, TOP_FIX),
+    ('TopTaskTracker', STALE, STALE_FIX),
+    ('TopTaskTracker', FILL, FILL_FIX),
     ('views/RecentsView', NEXT_REGS, NEXT_REGS.replace('2', '3')),
     ('views/RecentsView', STEP + NEXT, STEP + NEXT_FIX),
     ('OverviewCommandHelper', FIRST, FIRST_FIX),
+    ('AbsSwipeUpHandler', CONTINUING, CONTINUING + '.field private mStartPage:I\n'),
+    ('AbsSwipeUpHandler', START, START_FIX),
     ('AbsSwipeUpHandler', SWIPE, SWIPE.replace('5', '6')),
     ('AbsSwipeUpHandler', SWIPE_AT, SWIPE_FIX),
     ('RecentsActivity', DESTROY, DESTROY_FIX),

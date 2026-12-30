@@ -24,10 +24,10 @@ It changes a few methods in the Thor's own Recents app and nothing else.
 | Tapping the card of an app that is already open on the bottom screen does nothing | Recents closes and the app on the top screen stays |
 | After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | The card looks normal and opens its app |
 | Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | The app on the top screen stays |
-| After the launcher restarts, Recents can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | Every card shows its own app |
-| Swiping sideways along the bottom edge can pull a bottom-screen app up over the app on the top screen | It switches to the previous app on the top screen |
-| Pressing Recents twice only closes Recents if the previous app is on the bottom screen | It switches to the previous app on the top screen |
-| Turning dark mode on or off can crash the launcher | The launcher keeps running |
+| After the Recents app restarts, it can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | No extra card, and every card shows its own app |
+| Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up over the app there | It switches to the previous app on the top screen |
+| Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to that app |
+| Turning dark mode on or off can crash the Recents app | It keeps running |
 
 ### Known issues
 
@@ -101,4 +101,4 @@ Once you've installed it this way, just open the new APK. Or replace **both** fi
 
 ## License
 
-[Apache License 2.0](LICENSE) for the files in this repository. It doesn't cover the Recents app inside `thor-recents.apk`, which is AYN's modified version of [AOSP Launcher3](https://android.googlesource.com/platform/packages/apps/Launcher3/) (Apache License 2.0) with this fix added. See [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE) for the files in this repository. It doesn't cover the Recents app inside `thor-recents.apk`, which is AYN's modified version of [AOSP Launcher3](https://android.googlesource.com/platform/packages/apps/Launcher3/) (Apache License 2.0) with these fixes added. See [NOTICE](NOTICE).
