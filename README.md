@@ -4,7 +4,7 @@ An **unofficial** fix for the AYN Thor's system Recents screen (Launcher3 Quicks
 
 The Android 13 Launcher3 was not designed to support dual-screen handheld devices. Although AYN has modified some of the code to enable dual-screen support, several bugs still persist.
 
-It changes a few methods in the Thor's own Recents app and nothing else.
+It only changes the Thor's own Recents app. The changed methods are listed in [NOTICE](NOTICE).
 
 > [!CAUTION]
 > - Only tested on AYN Thor (OTA V1.0.0.492). The installer stops without changing anything if the stock app is a different one.
@@ -25,13 +25,15 @@ It changes a few methods in the Thor's own Recents app and nothing else.
 | After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | The card looks normal and opens its app |
 | Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | The app on the top screen stays |
 | After the Recents app restarts, it can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | No extra card, and every card shows its own app |
-| Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up over the app there | It switches to the previous app on the top screen |
-| Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to that app |
+| While a picture-in-picture window is open, a bottom-screen app's card can show the home screen instead of the app | The card shows its own app |
+| Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up onto it | It switches to the previous app on the top screen |
+| Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to the previous app on the top screen |
 | Turning dark mode on or off can crash the Recents app | It keeps running |
 
 ### Known issues
 
 - If a bottom-screen app closes while Recents is open, tapping its card only closes Recents. Open Recents again and tap it once more.
+- If Quickstep is your home app, a bottom-screen app's card can still slide in while you swipe sideways from the home screen. It goes away when you let go.
 
 ## Installation
 
