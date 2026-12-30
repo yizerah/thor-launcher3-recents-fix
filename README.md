@@ -17,8 +17,6 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 
 [![Tapping the Files card does nothing, and the browser card then shows the home screen](img/bug.gif)](img/bug.mp4)
 
-## Fixes
-
 | Stock | Fixed |
 |---|---|
 | Tapping the card of an app that is already open on the bottom screen does nothing | Recents closes and the app on the top screen stays |
