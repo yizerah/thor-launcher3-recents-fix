@@ -13,8 +13,10 @@ Changes made to AYN's app by yizerah in December 2026:
   brings only that app forward and closes Recents.
 - In the same file, com.android.quickstep.TopTaskTracker.getCachedTopTask was
   changed to keep the top screen's app first.
-- AbsSwipeUpHandler, OverviewCommandHelper.getNextTask and
-  views.RecentsView.getNextTaskView were changed, and
+- AbsSwipeUpHandler, OverviewCommandHelper.getNextTask,
+  views.RecentsView.getNextTaskView and
+  com.android.launcher3.uioverrides.QuickstepLauncher.onStateSetEnd were
+  changed, and
   views.RecentsView.topScreenTask was added, so that switching to the previous
   app on the top screen skips bottom-screen apps.
 - RecentsActivity.onDestroy was changed to unregister its screen-off receiver

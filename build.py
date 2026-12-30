@@ -134,6 +134,16 @@ NEXT_FIX = f'''    const/4 v1, 0x1
     return p1
 .end method
 '''
+HOME_SWIPE = f'''    const/4 v1, 0x0
+
+    invoke-virtual {{v0, v1}}, {RV}->getTaskViewAt(I){Q}TaskView;
+'''
+HOME_SWIPE_FIX = f'''    const/4 v1, 0x0
+    const/4 v2, 0x1
+    invoke-virtual {{v0, v1, v2}}, {RV}->topScreenTask(II)I
+    move-result v1
+    invoke-virtual {{v0, v1}}, {RV}->getTaskViewAt(I){Q}TaskView;
+'''
 NEXT_REGS = f'''.method public getNextTaskView(){Q}TaskView;
     .registers 2
 '''
@@ -204,6 +214,7 @@ PATCHES = (
     ('views/RecentsView', NEXT_REGS, NEXT_REGS.replace('2', '3')),
     ('views/RecentsView', STEP + NEXT, STEP + NEXT_FIX),
     ('OverviewCommandHelper', FIRST, FIRST_FIX),
+    ('../launcher3/uioverrides/QuickstepLauncher', HOME_SWIPE, HOME_SWIPE_FIX),
     ('AbsSwipeUpHandler', CONTINUING, CONTINUING + '.field private mStartPage:I\n'),
     ('AbsSwipeUpHandler', START, START_FIX),
     ('AbsSwipeUpHandler', SWIPE, SWIPE.replace('5', '6')),
