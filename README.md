@@ -4,7 +4,7 @@ An **unofficial** fix for the AYN Thor's system Recents screen (Launcher3 Quicks
 
 The Android 13 Launcher3 was not designed to support dual-screen handheld devices. Although AYN has modified some of the code to enable dual-screen support, several bugs still persist.
 
-It changes a few methods in the Thor's own Recents app and nothing else.
+It only changes the Thor's own Recents app. The changed methods are listed in [NOTICE](NOTICE).
 
 > [!CAUTION]
 > - Only tested on AYN Thor (OTA V1.0.0.492). The installer stops without changing anything if the stock app is a different one.
