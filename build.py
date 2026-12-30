@@ -8,13 +8,16 @@ OUT = ROOT + '/out'
 WORK = OUT + '/work'
 JDK = os.path.expanduser('~/AppData/Local/Android/jdk/jdk-21.0.12.1+1')
 DEX = 'classes6.dex'
-SMALI = WORK + '/smali/com/android/quickstep/views/TaskView.smali'
+SMALI = WORK + '/smali/com/android/quickstep/'
 
 Q = 'Lcom/android/quickstep/views/'
+RV = Q + 'RecentsView;'
+RA = 'Lcom/android/quickstep/RecentsActivity;'
+TI = 'Landroid/app/ActivityManager$RunningTaskInfo;'
 KEY = 'Lcom/android/systemui/shared/recents/model/Task$TaskKey;'
 RL = 'Lcom/android/launcher3/util/RunnableList;'
 SA = 'Lcom/android/launcher3/statemanager/StatefulActivity;'
-ANCHOR = f'''    iget v2, v4, {KEY}->displayId:I
+LAUNCH = f'''    iget v2, v4, {KEY}->displayId:I
 
     .line 717
     :cond_3e
@@ -23,7 +26,7 @@ ANCHOR = f'''    iget v2, v4, {KEY}->displayId:I
 # Recents. startActivityFromRecents would swap the top app for the home screen without telling
 # the launcher, and never closes Recents if the app is already in front. Once the notification
 # shade was pulled down the animation is over and Recents is an ordinary task: send it to the back.
-FIX = f'''    iget v2, v4, {KEY}->displayId:I
+LAUNCH_FIX = f'''    iget v2, v4, {KEY}->displayId:I
 
     invoke-direct {{p0}}, {Q}TaskView;->getRootViewDisplayId()I
     move-result v5
@@ -57,6 +60,130 @@ FIX = f'''    iget v2, v4, {KEY}->displayId:I
     .line 717
     :cond_3e
 '''
+# The launcher takes the first running task for the top screen's app. The system may list the bottom
+# screen's first after a launcher restart, and so does the cached list once the top app has died.
+TOP = '''    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->removeIf(Ljava/util/function/Predicate;)Z
+'''
+TOP_FIX = TOP + f'''
+    const/4 v1, 0x0
+    :next
+    invoke-virtual {{v0}}, Ljava/util/ArrayList;->size()I
+    move-result v2
+    if-ge v1, v2, :ordered
+    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, {TI}
+    iget p1, v2, {TI}->displayId:I
+    if-eqz p1, :found
+    add-int/lit8 v1, v1, 0x1
+    goto :next
+    :found
+    invoke-virtual {{v0, v1}}, Ljava/util/ArrayList;->remove(I)Ljava/lang/Object;
+    const/4 v1, 0x0
+    invoke-virtual {{v0, v1, v2}}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+    :ordered
+'''
+# Switching to the previous app on the top screen, by a second press of Recents or a sideways swipe,
+# must pass over the bottom screen's apps. topScreenTask returns the first card from an index on
+# that isn't one of them, or -1.
+STEP = '''    add-int/lit8 v0, v0, 0x1
+
+'''
+NEXT = f'''    invoke-virtual {{p0, v0}}, {RV}->getTaskViewAt(I){Q}TaskView;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+'''
+NEXT_FIX = f'''    const/4 v1, 0x1
+    invoke-virtual {{p0, v0, v1}}, {RV}->topScreenTask(II)I
+    move-result v0
+
+{NEXT}
+.method public topScreenTask(II)I
+    .registers 5
+    invoke-virtual {{p0}}, {RV}->getDisplay()Landroid/view/Display;
+    move-result-object v0
+    if-eqz v0, :found
+    invoke-virtual {{v0}}, Landroid/view/Display;->getDisplayId()I
+    move-result v0
+    if-nez v0, :found
+    :next
+    invoke-virtual {{p0, p1}}, {RV}->getTaskViewAt(I){Q}TaskView;
+    move-result-object v0
+    if-eqz v0, :none
+    invoke-virtual {{v0}}, {Q}TaskView;->getTask()Lcom/android/systemui/shared/recents/model/Task;
+    move-result-object v0
+    if-eqz v0, :found
+    iget-object v0, v0, Lcom/android/systemui/shared/recents/model/Task;->key:{KEY}
+    iget v0, v0, {KEY}->displayId:I
+    if-lez v0, :found
+    add-int/2addr p1, p2
+    goto :next
+    :none
+    const/4 p1, -0x1
+    :found
+    return p1
+.end method
+'''
+NEXT_REGS = f'''.method public getNextTaskView(){Q}TaskView;
+    .registers 2
+'''
+FIRST = f'''    const/4 v1, 0x0
+
+    invoke-virtual {{p1, v1}}, {RV}->getTaskViewAt(I){Q}TaskView;
+'''
+FIRST_FIX = f'''    invoke-virtual {{p1}}, {RV}->getNextTaskView(){Q}TaskView;
+'''
+SWIPE = '''.method private isScrollingToNewTask()Z
+    .registers 5
+'''
+SWIPE_AT = '''    :cond_6
+    invoke-virtual {p0}, Lcom/android/quickstep/AbsSwipeUpHandler;->hasTargets()Z
+
+    move-result v0
+
+    const/4 v2, 0x1
+'''
+SWIPE_FIX = f'''    :cond_6
+    invoke-virtual {{v0}}, {RV}->getNextPage()I
+    move-result v2
+    invoke-virtual {{v0}}, {RV}->getRunningTaskIndex()I
+    move-result v3
+    sub-int v4, v2, v3
+    invoke-static {{v4}}, Ljava/lang/Integer;->signum(I)I
+    move-result v4
+    if-eqz v4, :settled
+    invoke-virtual {{v0, v2, v4}}, {RV}->topScreenTask(II)I
+    move-result v4
+    if-gez v4, :snap
+    move v4, v3
+    :snap
+    if-ltz v4, :settled
+    if-eq v4, v2, :settled
+    invoke-virtual {{v0, v4}}, {RV}->snapToPage(I)Z
+    :settled
+''' + SWIPE_AT.replace('    :cond_6\n', '')
+# The receiver is only registered on the bottom screen, along with mTaskAnimationManager.
+DESTROY = f'''    iget-object v0, p0, {RA}->mScreenOffReceiver:Landroid/content/BroadcastReceiver;
+
+    invoke-virtual {{p0, v0}}, {RA}->unregisterReceiver(Landroid/content/BroadcastReceiver;)V
+'''
+DESTROY_FIX = f'''    iget-object v0, p0, {RA}->mTaskAnimationManager:Lcom/android/quickstep/TaskAnimationManager;
+    if-eqz v0, :top
+{DESTROY}    :top
+'''
+PATCHES = (
+    ('views/TaskView', LAUNCH, LAUNCH_FIX),
+    ('TopTaskTracker', TOP, TOP_FIX),
+    ('views/RecentsView', NEXT_REGS, NEXT_REGS.replace('2', '3')),
+    ('views/RecentsView', STEP + NEXT, STEP + NEXT_FIX),
+    ('OverviewCommandHelper', FIRST, FIRST_FIX),
+    ('AbsSwipeUpHandler', SWIPE, SWIPE.replace('5', '6')),
+    ('AbsSwipeUpHandler', SWIPE_AT, SWIPE_FIX),
+    ('RecentsActivity', DESTROY, DESTROY_FIX),
+)
 
 
 def smali(tool, *args):
@@ -68,9 +195,11 @@ os.makedirs(WORK)
 src = zipfile.ZipFile(SRC)
 src.extract(DEX, WORK)
 smali('baksmali', 'd', '-a', '33', '-o', WORK + '/smali', WORK + '/' + DEX)
-code = open(SMALI, encoding='utf-8').read()
-assert code.count(ANCHOR) == 1
-open(SMALI, 'w', encoding='utf-8', newline='\n').write(code.replace(ANCHOR, FIX))
+for name, anchor, fix in PATCHES:
+    path = SMALI + name + '.smali'
+    code = open(path, encoding='utf-8').read()
+    assert code.count(anchor) == 1, name
+    open(path, 'w', encoding='utf-8', newline='\n').write(code.replace(anchor, fix))
 smali('smali', 'a', '-a', '33', '-o', WORK + '/new.dex', WORK + '/smali')
 
 with zipfile.ZipFile(WORK + '/unsigned.apk', 'w') as dst:

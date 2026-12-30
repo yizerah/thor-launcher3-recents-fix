@@ -4,7 +4,7 @@ An **unofficial** fix for the AYN Thor's system Recents screen (Launcher3 Quicks
 
 The Android 13 Launcher3 was not designed to support dual-screen handheld devices. Although AYN has modified some of the code to enable dual-screen support, several bugs still persist.
 
-It changes one method in the Thor's own Recents app and nothing else.
+It changes a few methods in the Thor's own Recents app and nothing else.
 
 > [!CAUTION]
 > - Only tested on AYN Thor (OTA V1.0.0.492). The installer stops without changing anything if the stock app is a different one.
@@ -24,6 +24,10 @@ It changes one method in the Thor's own Recents app and nothing else.
 | Tapping the card of an app that is already open on the bottom screen does nothing | Recents closes and the app on the top screen stays |
 | After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | The card looks normal and opens its app |
 | Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | The app on the top screen stays |
+| After the launcher restarts, Recents can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | Every card shows its own app |
+| Swiping sideways along the bottom edge can pull a bottom-screen app up over the app on the top screen | It switches to the previous app on the top screen |
+| Pressing Recents twice only closes Recents if the previous app is on the bottom screen | It switches to the previous app on the top screen |
+| Turning dark mode on or off can crash the launcher | The launcher keeps running |
 
 ### Known issues
 
