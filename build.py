@@ -1,5 +1,5 @@
 # Builds the fixed launcher3 (Recents) from the APK pulled off the Thor.
-# usage: python -I build.py   ->  out/thor-recents.apk, out/thor-recents-install.sh
+# usage: python -I build.py   ->  out/thor-recents.apk, out/thor-recents-no-controller.apk, out/thor-recents-install.sh
 import hashlib, os, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -492,6 +492,9 @@ PATCHES = (
     ('OrientationRectF', TOUCH + '80\n', TOUCH_FIX + '80\n'),
     ('OrientationRectF', TOUCH + '96\n', TOUCH_FIX + '96\n'),
     ('util/RecentsOrientedState', TURNED, TURNED_FIX),
+)
+# Left out of thor-recents-no-controller.apk, for apps that control Recents with the controller themselves.
+CONTROLLER = (
     ('util/InputConsumerProxy', PAD_FIELD, PAD_FIELD + '.field private mPadX:I\n.field private mPadY:I\n'),
     ('util/InputConsumerProxy', PAD, PAD_FIX),
     ('util/InputConsumerProxy', PAD_KEY, PAD_KEY_FIX),
@@ -507,29 +510,34 @@ def smali(tool, *args):
     subprocess.run([JDK + '/bin/java.exe', '-cp', ROOT + '/tools/smali/*', f'com.android.tools.smali.{tool}.Main', *args], check=True)
 
 
+def build(patches, apk):
+    for name, anchor, fix in patches:
+        path = SMALI + name + '.smali'
+        code = open(path, encoding='utf-8').read()
+        assert code.count(anchor) == 1, name
+        open(path, 'w', encoding='utf-8', newline='\n').write(code.replace(anchor, fix))
+    smali('smali', 'a', '-a', '33', '-o', WORK + '/new.dex', WORK + '/smali')
+
+    with zipfile.ZipFile(WORK + '/unsigned.apk', 'w') as dst:
+        for i in src.infolist():
+            if i.filename.startswith('META-INF/') and i.filename.endswith(('.SF', '.RSA', '.MF')):
+                continue
+            info = zipfile.ZipInfo(i.filename, i.date_time)
+            info.compress_type, info.external_attr = i.compress_type, i.external_attr
+            dst.writestr(info, open(WORK + '/new.dex', 'rb').read() if i.filename == DEX else src.read(i))
+        for f in ('tools/promote.sh', 'LICENSE', 'NOTICE'):
+            dst.write(f'{ROOT}/{f}', 'assets/' + os.path.basename(f), zipfile.ZIP_DEFLATED)
+
+    subprocess.run([sys.executable, '-I', os.path.expanduser('~/Desktop/git/thor/0tools/sign-apk.py'), WORK + '/unsigned.apk', OUT + '/' + apk], check=True)
+
+
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(WORK)
 src = zipfile.ZipFile(SRC)
 src.extract(DEX, WORK)
 smali('baksmali', 'd', '-a', '33', '-o', WORK + '/smali', WORK + '/' + DEX)
-for name, anchor, fix in PATCHES:
-    path = SMALI + name + '.smali'
-    code = open(path, encoding='utf-8').read()
-    assert code.count(anchor) == 1, name
-    open(path, 'w', encoding='utf-8', newline='\n').write(code.replace(anchor, fix))
-smali('smali', 'a', '-a', '33', '-o', WORK + '/new.dex', WORK + '/smali')
-
-with zipfile.ZipFile(WORK + '/unsigned.apk', 'w') as dst:
-    for i in src.infolist():
-        if i.filename.startswith('META-INF/') and i.filename.endswith(('.SF', '.RSA', '.MF')):
-            continue
-        info = zipfile.ZipInfo(i.filename, i.date_time)
-        info.compress_type, info.external_attr = i.compress_type, i.external_attr
-        dst.writestr(info, open(WORK + '/new.dex', 'rb').read() if i.filename == DEX else src.read(i))
-    for f in ('tools/promote.sh', 'LICENSE', 'NOTICE'):
-        dst.write(f'{ROOT}/{f}', 'assets/' + os.path.basename(f), zipfile.ZIP_DEFLATED)
-
-subprocess.run([sys.executable, '-I', os.path.expanduser('~/Desktop/git/thor/0tools/sign-apk.py'), WORK + '/unsigned.apk', OUT + '/thor-recents.apk'], check=True)
+build(PATCHES, 'thor-recents-no-controller.apk')
+build(CONTROLLER, 'thor-recents.apk')  # on top of the patches above
 sha = hashlib.sha256(open(OUT + '/thor-recents.apk', 'rb').read()).hexdigest()
 script = open(ROOT + '/tools/thor-recents-install.sh', encoding='utf-8').read()
 assert script.count('@SHA256@') == 1
