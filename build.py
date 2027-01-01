@@ -259,6 +259,30 @@ DESTROY_FIX = f'''    iget-object v0, p0, {RA}->mTaskAnimationManager:Lcom/andro
     if-eqz v0, :top
 {DESTROY}    :top
 '''
+# Recents can be drawn in another direction than the app under it. Touches on its cards must be
+# turned to the direction Recents is really drawn in, not to the panel's fixed one. MotionEvent.applyTransform
+# also ignores the rotation already in the event, so it moves the touch elsewhere.
+DRAWN = f'''    invoke-virtual {{v0}}, {RV}->getPagedViewOrientedState()Lcom/android/quickstep/util/RecentsOrientedState;
+
+    move-result-object v0
+
+    invoke-virtual {{v0}}, Lcom/android/quickstep/util/RecentsOrientedState;->getRecentsActivityRotation()I
+
+    move-result v0
+
+    invoke-static {{v0}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+'''
+DRAWN_FIX = f'''    invoke-virtual {{v0}}, {RV}->getContext()Landroid/content/Context;
+    move-result-object v0
+    invoke-virtual {{v0}}, Landroid/content/Context;->getDisplay()Landroid/view/Display;
+    move-result-object v0
+    invoke-virtual {{v0}}, Landroid/view/Display;->getRotation()I
+    move-result v0
+
+    invoke-static {{v0}}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+'''
+TOUCH = 'Landroid/view/MotionEvent;->applyTransform(Landroid/graphics/Matrix;)V\n\n    .line '
+TOUCH_FIX = TOUCH.replace('applyTransform', 'transform')
 PATCHES = (
     ('views/TaskView', LAUNCH, LAUNCH_FIX),
     ('views/RecentsView', RUNNING, RUNNING + '.field public mLastTaskId:I\n'),
@@ -274,6 +298,9 @@ PATCHES = (
     ('AbsSwipeUpHandler', SWIPE, SWIPE.replace('5', '6')),
     ('AbsSwipeUpHandler', SWIPE_AT, SWIPE_FIX),
     ('RecentsActivity', DESTROY, DESTROY_FIX),
+    ('AbsSwipeUpHandler', DRAWN, DRAWN_FIX),
+    ('OrientationRectF', TOUCH + '80\n', TOUCH_FIX + '80\n'),
+    ('OrientationRectF', TOUCH + '96\n', TOUCH_FIX + '96\n'),
 )
 
 
