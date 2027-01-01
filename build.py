@@ -284,6 +284,13 @@ DRAWN_FIX = f'''    invoke-virtual {{v0}}, {RV}->getContext()Landroid/content/Co
 '''
 TOUCH = 'Landroid/view/MotionEvent;->applyTransform(Landroid/graphics/Matrix;)V\n\n    .line '
 TOUCH_FIX = TOUCH.replace('applyTransform', 'transform')
+# Recents lays its cards out sideways when the app under it is turned a quarter from it. Upside down isn't,
+# so use the normal layout there too.
+TURNED = '    if-eq v0, v1, :cond_35\n'
+TURNED_FIX = '''    xor-int/2addr v1, v0
+    and-int/2addr v1, v3
+    if-eqz v1, :cond_35
+'''
 # A controller's d-pad and left stick arrive as motion events. While Recents is open over an app it takes
 # every motion event for a touch, so turn their directions into the arrow keys it already handles.
 IP = 'Lcom/android/quickstep/util/InputConsumerProxy;'
@@ -484,6 +491,7 @@ PATCHES = (
     ('AbsSwipeUpHandler', DRAWN, DRAWN_FIX),
     ('OrientationRectF', TOUCH + '80\n', TOUCH_FIX + '80\n'),
     ('OrientationRectF', TOUCH + '96\n', TOUCH_FIX + '96\n'),
+    ('util/RecentsOrientedState', TURNED, TURNED_FIX),
     ('util/InputConsumerProxy', PAD_FIELD, PAD_FIELD + '.field private mPadX:I\n.field private mPadY:I\n'),
     ('util/InputConsumerProxy', PAD, PAD_FIX),
     ('util/InputConsumerProxy', PAD_KEY, PAD_KEY_FIX),
