@@ -1,5 +1,5 @@
 # Builds the fixed launcher3 (Recents) from the APK pulled off the Thor.
-# usage: python -I build.py   ->  out/thor-recents.apk, out/thor-recents-no-controller.apk, out/thor-recents-install.sh
+# usage: python -I build.py   ->  out/thor-recents.apk, out/thor-recents-no-controller.apk and an install script for each
 import hashlib, os, shutil, subprocess, sys, zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -510,6 +510,15 @@ def smali(tool, *args):
     subprocess.run([JDK + '/bin/java.exe', '-cp', ROOT + '/tools/smali/*', f'com.android.tools.smali.{tool}.Main', *args], check=True)
 
 
+def write_installer(apk):
+    sha = hashlib.sha224(open(OUT + '/' + apk, 'rb').read()).hexdigest()
+    script = open(ROOT + '/tools/thor-recents-install.sh', encoding='utf-8').read()
+    assert script.count('@APK@') == script.count('@SHA224@') == 1
+    script = script.replace('@APK@', apk).replace('@SHA224@', sha)
+    assert len(script) <= 255  # the Thor's root service cuts off the rest
+    open(OUT + '/' + apk.replace('.apk', '-install.sh'), 'w', encoding='utf-8', newline='\n').write(script)
+
+
 def build(patches, apk):
     for name, anchor, fix in patches:
         path = SMALI + name + '.smali'
@@ -529,6 +538,7 @@ def build(patches, apk):
             dst.write(f'{ROOT}/{f}', 'assets/' + os.path.basename(f), zipfile.ZIP_DEFLATED)
 
     subprocess.run([sys.executable, '-I', os.path.expanduser('~/Desktop/git/thor/0tools/sign-apk.py'), WORK + '/unsigned.apk', OUT + '/' + apk], check=True)
+    write_installer(apk)
 
 
 shutil.rmtree(OUT, ignore_errors=True)
@@ -538,9 +548,3 @@ src.extract(DEX, WORK)
 smali('baksmali', 'd', '-a', '33', '-o', WORK + '/smali', WORK + '/' + DEX)
 build(PATCHES, 'thor-recents-no-controller.apk')
 build(CONTROLLER, 'thor-recents.apk')  # on top of the patches above
-sha = hashlib.sha256(open(OUT + '/thor-recents.apk', 'rb').read()).hexdigest()
-script = open(ROOT + '/tools/thor-recents-install.sh', encoding='utf-8').read()
-assert script.count('@SHA256@') == 1
-script = script.replace('@SHA256@', sha)
-assert len(script) <= 255  # the Thor's root service cuts off the rest
-open(OUT + '/thor-recents-install.sh', 'w', encoding='utf-8', newline='\n').write(script)
