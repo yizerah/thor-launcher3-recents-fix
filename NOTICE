@@ -33,7 +33,7 @@ in classes6.dex, and short names are in com.android.quickstep):
 - inputconsumers.OverviewInputConsumer.onKeyEvent and onMotionEvent were changed
   and focusItem and moveFocus were added, so that keys start from the card in the
   middle or an open menu, arrow keys reach the buttons below the cards, and held
-  keys don't repeat.
+  keys other than volume don't repeat.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.
 - The app was signed again with a different key.
 

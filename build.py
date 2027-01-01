@@ -308,7 +308,7 @@ PAD_KEY = '''# virtual methods
 .method public destroy()V
 '''
 PAD_KEY_FIX = f'''.method private onPadEvent(Landroid/view/MotionEvent;)V
-    .registers 6
+    .registers 5
     const/16 v0, 0xf
     const/4 v1, 0x0
     invoke-static {{p1, v0, v1}}, {IP}->padDirection(Landroid/view/MotionEvent;II)I
@@ -375,8 +375,7 @@ BUTTON_FIX = BUTTON + '''    invoke-virtual {v2}, Landroid/view/KeyEvent;->getKe
     xor-int/lit8 v1, v0, 0x1
 '''
 # Keys go to the focused view and arrow keys move the focus, as in any window. Start from the card in
-# the middle, also after a touch. Holding a key must not repeat it: a held X would close one card
-# after another.
+# the middle, also after a touch. Ignore key repeats.
 OC = 'Lcom/android/quickstep/inputconsumers/OverviewInputConsumer;'
 KEY_FIELD = '.field private final mActivity:'
 TOUCHED = '''    .line 78
@@ -421,6 +420,8 @@ KEY_METHODS_FIX = f'''.method private focusItem()V
     move-result v2
     if-eqz v2, :done
     :card
+    const/4 v2, 0x0
+    iput-boolean v2, p0, {OC}->mFocusMoved:Z
     invoke-virtual {{v1}}, {RV}->getNextPageTaskView(){Q}TaskView;
     move-result-object v1
     if-eqz v1, :done
