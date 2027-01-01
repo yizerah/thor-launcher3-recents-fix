@@ -26,11 +26,14 @@ in classes6.dex, and short names are in com.android.quickstep):
 - OrientationRectF.applyTransform and a lambda in the constructor of
   AbsSwipeUpHandler (lambda$new$1) were changed so that touches on Recents land
   where the finger is when the app under it is in portrait or upside down.
-- util.InputConsumerProxy.onInputConsumerEvent was changed and onPadEvent was
-  added, so that left and right on a controller's d-pad or left stick act as the
-  arrow keys in Recents and Android can turn its other buttons into keys.
-- inputconsumers.OverviewInputConsumer.onKeyEvent was changed to focus the open
-  menu or the card in the middle before passing a key on.
+- util.InputConsumerProxy.onInputConsumerEvent was changed and onPadEvent,
+  padDirection and sendPadKey were added, so that a controller's d-pad and left
+  stick act as the arrow keys in Recents and Android can turn its other buttons
+  into keys.
+- inputconsumers.OverviewInputConsumer.onKeyEvent and onMotionEvent were changed
+  and focusItem and moveFocus were added, so that keys start from the card in the
+  middle or an open menu, arrow keys reach the buttons below the cards, and held
+  keys don't repeat.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.
 - The app was signed again with a different key.
 
