@@ -260,7 +260,7 @@ DESTROY_FIX = f'''    iget-object v0, p0, {RA}->mTaskAnimationManager:Lcom/andro
 {DESTROY}    :top
 '''
 # Recents can be drawn in another direction than the app under it. Touches on its cards must be
-# turned to the direction Recents is really drawn in, not to the panel's fixed one. applyTransform
+# turned to the direction Recents is really drawn in, not to the panel's fixed one. MotionEvent.applyTransform
 # also ignores the rotation already in the event, so it moves the touch elsewhere.
 DRAWN = f'''    invoke-virtual {{v0}}, {RV}->getPagedViewOrientedState()Lcom/android/quickstep/util/RecentsOrientedState;
 
