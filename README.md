@@ -27,7 +27,7 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 | Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up onto it | It switches to the previous app on the top screen |
 | Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to the previous app on the top screen |
 | When the app on the top screen is in portrait, tapping a card in Recents can do nothing | The card opens its app |
-| With Quickstep as the home app, swiping up to open Recents while the top screen is in upside-down landscape stacks the cards vertically, over the buttons | The cards are side by side |
+| With Quickstep as the home app, using Recents with the Thor held upside down can stack the cards vertically, over the buttons | The cards are side by side |
 | The controller does nothing in Recents when it was opened from an app | The d-pad and the left stick move between the cards and the buttons below them. A, Y and Start open the card, X closes it and B goes back |
 | Turning dark mode on or off can crash the Recents app | It keeps running |
 
@@ -36,6 +36,9 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 - If a bottom-screen app closes while Recents is open, tapping its card only closes Recents. Open Recents again and tap it once more.
 - If Quickstep is your home app, a bottom-screen app's card can still slide in while you swipe sideways from the home screen. It goes away when you let go.
 - If opening an app from Recents rotates the top screen, the first tap can sometimes take you back to Recents. Tap the card again.
+- If Quickstep is your home app, Recents has display glitches when you hold the Thor upside down. Its layout on the Thor is always the normal landscape one, but the stock code still reacts to the device being turned:
+  - The top app's picture is drawn in the wrong place while you swipe up, and its card then shows the wallpaper. The stock code miscalculates the position when the app is upside down compared to Recents.
+  - The cards next to the middle one blink each time you turn the device with Recents open. The stock code hides them for a moment to rearrange them, although nothing moves on the Thor.
 
 ## Installation
 
