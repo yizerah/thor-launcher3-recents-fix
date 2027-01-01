@@ -90,7 +90,7 @@ After the first-time install, open `thor-recents-no-controller.apk` on the Thor 
 
 ### Updating
 
-Once you've installed it this way, just open the new APK of the build you use. Or replace **both** files in `Download/` with the new release and run the script again, which always installs `thor-recents.apk`. It doesn't reboot.
+After the first-time install, just open the new APK of the build you use. Or replace **both** files in `Download/` with the new release and run the script again, which always installs `thor-recents.apk`. It doesn't reboot.
 
 ## Reverting
 
