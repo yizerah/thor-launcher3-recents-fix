@@ -19,6 +19,7 @@ AH = 'Lcom/android/quickstep/AbsSwipeUpHandler;'
 KEY = 'Lcom/android/systemui/shared/recents/model/Task$TaskKey;'
 RL = 'Lcom/android/launcher3/util/RunnableList;'
 SA = 'Lcom/android/launcher3/statemanager/StatefulActivity;'
+FV = 'Lcom/android/launcher3/AbstractFloatingView;'
 LAUNCH = f'''    iget v2, v4, {KEY}->displayId:I
 
     .line 717
@@ -283,7 +284,7 @@ DRAWN_FIX = f'''    invoke-virtual {{v0}}, {RV}->getContext()Landroid/content/Co
 '''
 TOUCH = 'Landroid/view/MotionEvent;->applyTransform(Landroid/graphics/Matrix;)V\n\n    .line '
 TOUCH_FIX = TOUCH.replace('applyTransform', 'transform')
-# A controller's d-pad and sticks arrive as motion events. While Recents is open over an app it takes
+# A controller's d-pad and left stick arrive as motion events. While Recents is open over an app it takes
 # every motion event for a touch, so turn left and right into the arrow keys it already handles.
 IP = 'Lcom/android/quickstep/util/InputConsumerProxy;'
 PAD_FIELD = '.field private mTouchInProgress:Z\n'
@@ -337,17 +338,31 @@ PAD_KEY_FIX = f'''.method private onPadEvent(Landroid/view/MotionEvent;)V
 .end method
 
 ''' + PAD_KEY
-# The card list only gets a key if something in it is focused, which it isn't after a touch.
+# Android turns gamepad buttons nobody handled into keys such as Back and Enter.
+BUTTON = '''    invoke-interface {v0, v2}, Lcom/android/quickstep/InputConsumer;->onKeyEvent(Landroid/view/KeyEvent;)V
+'''
+BUTTON_FIX = BUTTON + '''    invoke-virtual {v2}, Landroid/view/KeyEvent;->getKeyCode()I
+    move-result v0
+    invoke-static {v0}, Landroid/view/KeyEvent;->isGamepadButton(I)Z
+    move-result v0
+    xor-int/lit8 v1, v0, 0x1
+'''
+# Keys go to the focused view, so first focus the open menu or else the card in the middle.
 OVERVIEW_KEY = f'''    invoke-virtual {{v0, p1}}, {SA}->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
 '''
-OVERVIEW_KEY_FIX = OVERVIEW_KEY + f'''    move-result v0
-    if-nez v0, :handled
-    iget-object v0, p0, Lcom/android/quickstep/inputconsumers/OverviewInputConsumer;->mActivity:{SA}
+OVERVIEW_KEY_FIX = f'''    invoke-static {{v0}}, {FV}->getTopOpenView(Lcom/android/launcher3/views/ActivityContext;){FV}
+    move-result-object v1
+    if-nez v1, :focus
     invoke-virtual {{v0}}, {SA}->getOverviewPanel()Landroid/view/View;
-    move-result-object v0
-    invoke-virtual {{v0, p1}}, Landroid/view/View;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
-    :handled
-'''
+    move-result-object v1
+    check-cast v1, {RV}
+    invoke-virtual {{v1}}, {RV}->getNextPageTaskView(){Q}TaskView;
+    move-result-object v1
+    if-eqz v1, :send
+    :focus
+    invoke-virtual {{v1}}, Landroid/view/View;->requestFocusFromTouch()Z
+    :send
+''' + OVERVIEW_KEY
 PATCHES = (
     ('views/TaskView', LAUNCH, LAUNCH_FIX),
     ('views/RecentsView', RUNNING, RUNNING + '.field public mLastTaskId:I\n'),
@@ -369,6 +384,7 @@ PATCHES = (
     ('util/InputConsumerProxy', PAD_FIELD, PAD_FIELD + '.field private mPadDirection:I\n'),
     ('util/InputConsumerProxy', PAD, PAD_FIX),
     ('util/InputConsumerProxy', PAD_KEY, PAD_KEY_FIX),
+    ('util/InputConsumerProxy', BUTTON, BUTTON_FIX),
     ('inputconsumers/OverviewInputConsumer', OVERVIEW_KEY, OVERVIEW_KEY_FIX),
 )
 

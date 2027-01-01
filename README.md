@@ -27,7 +27,7 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 | Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up onto it | It switches to the previous app on the top screen |
 | Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to the previous app on the top screen |
 | When the app on the top screen is in portrait, tapping a card in Recents can do nothing | The card opens its app |
-| The d-pad and the left stick do nothing in Recents when it was opened from an app | Left and right move one card at a time |
+| The controller does nothing in Recents when it was opened from an app | Left and right on the d-pad or the left stick move one card at a time, A and Y open the card, X closes it and B goes back |
 | Turning dark mode on or off can crash the Recents app | It keeps running |
 
 ### Known issues

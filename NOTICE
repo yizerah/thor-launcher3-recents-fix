@@ -28,9 +28,9 @@ in classes6.dex, and short names are in com.android.quickstep):
   where the finger is when the app under it is in portrait or upside down.
 - util.InputConsumerProxy.onInputConsumerEvent was changed and onPadEvent was
   added, so that left and right on a controller's d-pad or left stick act as the
-  arrow keys in Recents.
-- inputconsumers.OverviewInputConsumer.onKeyEvent was changed to give keys that
-  nothing else handled to the list of cards.
+  arrow keys in Recents and Android can turn its other buttons into keys.
+- inputconsumers.OverviewInputConsumer.onKeyEvent was changed to focus the open
+  menu or the card in the middle before passing a key on.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.
 - The app was signed again with a different key.
 
