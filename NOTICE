@@ -1,10 +1,10 @@
 Thor Launcher3 Recents Bug Fix
 
-thor-recents.apk is a modified version of the Recents app that comes with the
-AYN Thor (Launcher3QuickStepEX6.apk, OTA V1.0.0.492), which is itself AYN's
-modified version of Android Launcher3 (platform/packages/apps/Launcher3,
-Android 13), Copyright (C) The Android Open Source Project, licensed under the
-Apache License, Version 2.0.
+thor-recents.apk and thor-recents-no-controller.apk are modified versions of the
+Recents app that comes with the AYN Thor (Launcher3QuickStepEX6.apk, OTA
+V1.0.0.492), which is itself AYN's modified version of Android Launcher3
+(platform/packages/apps/Launcher3, Android 13), Copyright (C) The Android Open
+Source Project, licensed under the Apache License, Version 2.0.
 
 Changes made to AYN's app by yizerah since December 2026 (the changed classes are
 in classes6.dex, and short names are in com.android.quickstep):
@@ -31,11 +31,11 @@ in classes6.dex, and short names are in com.android.quickstep):
 - util.InputConsumerProxy.onInputConsumerEvent was changed and onPadEvent,
   padDirection and sendPadKey were added, so that a controller's d-pad and left
   stick act as the arrow keys in Recents and Android can turn its other buttons
-  into keys.
+  into keys. Not in thor-recents-no-controller.apk.
 - inputconsumers.OverviewInputConsumer.onKeyEvent and onMotionEvent were changed
   and focusItem and moveFocus were added, so that keys start from the card in the
   middle or an open menu, arrow keys reach the buttons below the cards, and held
-  keys other than volume don't repeat.
+  keys other than volume don't repeat. Not in thor-recents-no-controller.apk.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.
 - The app was signed again with a different key.
 

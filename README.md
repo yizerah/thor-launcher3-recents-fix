@@ -28,7 +28,7 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 | Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between<br>**Fixed:** It goes back to the previous app on the top screen | The second press picks the next card without checking which screen its app is on |
 | When the app on the top screen is in portrait, tapping a card in Recents can do nothing<br>**Fixed:** The card opens its app | Recents is always drawn in landscape, so touches have to be turned to match. The stock code ignores that the touch may already be turned, and assumes a fixed direction for Recents instead of the real one |
 | With Quickstep as the home app, using Recents with the Thor held upside down can stack the cards vertically, over the buttons<br>**Fixed:** The cards are side by side | The layout code treats upside down like a quarter turn, which needs a vertical layout |
-| The controller does nothing in Recents when it was opened from an app<br>**Fixed:** The d-pad and the left stick move between the cards and the buttons below them. A, Y and Start open the card, X closes it and B goes back | The stock code has controller support for Recents, so this should have worked. However, the d-pad and the stick are taken for touches and dropped. The buttons are reported as already handled, so Android doesn't turn them into the keys Recents understands |
+| The controller does nothing in Recents when it was opened from an app<br>**Fixed:** The d-pad and the left stick move between the cards and the buttons below them. A, Y and Start open the card, X closes it and B works as the Back button. [One of the two builds](#if-another-app-controls-recents) leaves this out | The stock code has controller support for Recents, so this should have worked. However, the d-pad and the stick are taken for touches and dropped. The buttons are reported as already handled, so Android doesn't turn them into the keys Recents understands |
 | Turning dark mode on or off can crash the Recents app<br>**Fixed:** It keeps running | When its screen is recreated, Recents stops listening for the screen turning off. Only the bottom screen ever started listening, so on the top screen this is an error |
 
 ### Known issues
@@ -58,7 +58,12 @@ The installer uses the "Run script as Root" option built into the Thor's setting
 
 #### 1. Copy the files
 
-Put `thor-recents.apk` and `thor-recents-install.sh` in the **`Download/`** folder on internal storage.
+Put the two files of the build you want in the **`Download/`** folder on internal storage.
+
+| Build | Files |
+|---|---|
+| Every fix | `thor-recents.apk`<br>`thor-recents-install.sh` |
+| Every fix except the controller one, for [apps that control Recents themselves](#if-another-app-controls-recents) | `thor-recents-no-controller.apk`<br>`thor-recents-no-controller-install.sh` |
 
 **The file names and location must match exactly, and both files must come from the same release.** The script only installs the exact APK it was released with.
 
@@ -68,7 +73,7 @@ Save your progress and close any running games and apps.
 
 #### 3. Run the script
 
-Go to Settings → Thor settings → **Run script as Root**, then select `thor-recents-install.sh` and run it. Make sure `Force SeLinux` is off (the default).
+Go to Settings → Thor settings → **Run script as Root**, then select the `-install.sh` file you copied and run it. Make sure `Force SeLinux` is off (the default).
 
 #### 4. Wait for the restart and the reboot
 
@@ -80,11 +85,17 @@ If nothing happens at all, check these:
 - `Force SeLinux` is off.
 - Internal storage has at least 1 GB free.
 - Your Thor is on OTA V1.0.0.492. The script doesn't touch any other version of the stock app.
-- `thor-recents.apk` matches the script. Delete both files from `Download/` before you download them again, so the names stay exact.
+- The APK and the script are from the same build and release. Delete both files from `Download/` before you download them again, so the names stay exact.
+
+### If another app controls Recents
+
+Apps such as Wayfinder control Recents with the controller themselves and may not let you turn that off. To keep the two from getting in each other's way, there is a second build, `thor-recents-no-controller.apk`. It has every fix except the controller one and leaves the controller as it is in the stock app.
+
+You can install it from the start with its own script. If you already have one of the builds, just open the APK of the other one on the Thor to switch. It doesn't reboot.
 
 ### Updating
 
-Once you've installed it this way, just open the new APK. Or replace **both** files in `Download/` with the new release and run the script again. It doesn't reboot.
+After the first-time install, just open the new APK of the build you use. Or replace **both** files in `Download/` with the new release and run the script again. It doesn't reboot.
 
 ## Reverting
 
@@ -99,8 +110,8 @@ Once you've installed it this way, just open the new APK. Or replace **both** fi
 
 | File | What it does |
 |---|---|
-| `build.py` | Builds `out/thor-recents.apk` and `out/thor-recents-install.sh` from `original/`. The stock APK, the smali jars and the signing script aren't included here. |
-| `tools/thor-recents-install.sh` | A one-liner that starts the install without a PC. It checks the APK's SHA-256, which `build.py` fills in, then extracts `promote.sh` from the APK and runs it. |
+| `build.py` | Builds `out/thor-recents.apk`, `out/thor-recents-no-controller.apk` and an install script for each from `original/`. The stock APK, the smali jars and the signing script aren't included here. |
+| `tools/thor-recents-install.sh` | A one-liner that starts the install without a PC. It checks the APK's SHA-224, which `build.py` fills in along with the file name, then extracts `promote.sh` from the APK and runs it. |
 | `tools/promote.sh` | Runs as root on the device: `install`, `start`, `finish`, `restore`. |
 | `demo/` | Replays the taps used to record the bug (`demo.sh`) and the fix (`demo_fixed.sh`). |
 
@@ -108,4 +119,4 @@ Once you've installed it this way, just open the new APK. Or replace **both** fi
 
 ## License
 
-[Apache License 2.0](LICENSE) for the files in this repository. It doesn't cover the Recents app inside `thor-recents.apk`, which is AYN's modified version of [AOSP Launcher3](https://android.googlesource.com/platform/packages/apps/Launcher3/) (Apache License 2.0) with these fixes added. See [NOTICE](NOTICE).
+[Apache License 2.0](LICENSE) for the files in this repository. It doesn't cover the Recents app inside the APKs, which is AYN's modified version of [AOSP Launcher3](https://android.googlesource.com/platform/packages/apps/Launcher3/) (Apache License 2.0) with these fixes added. See [NOTICE](NOTICE).
