@@ -26,6 +26,11 @@ in classes6.dex, and short names are in com.android.quickstep):
 - OrientationRectF.applyTransform and a lambda in the constructor of
   AbsSwipeUpHandler (lambda$new$1) were changed so that touches on Recents land
   where the finger is when the app under it is in portrait or upside down.
+- util.InputConsumerProxy.onInputConsumerEvent was changed and onPadEvent was
+  added, so that left and right on a controller's d-pad or left stick act as the
+  arrow keys in Recents.
+- inputconsumers.OverviewInputConsumer.onKeyEvent was changed to give keys that
+  nothing else handled to the list of cards.
 - assets/promote.sh, assets/LICENSE and assets/NOTICE were added.
 - The app was signed again with a different key.
 

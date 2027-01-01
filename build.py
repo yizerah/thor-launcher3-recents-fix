@@ -283,6 +283,71 @@ DRAWN_FIX = f'''    invoke-virtual {{v0}}, {RV}->getContext()Landroid/content/Co
 '''
 TOUCH = 'Landroid/view/MotionEvent;->applyTransform(Landroid/graphics/Matrix;)V\n\n    .line '
 TOUCH_FIX = TOUCH.replace('applyTransform', 'transform')
+# A controller's d-pad and sticks arrive as motion events. While Recents is open over an app it takes
+# every motion event for a touch, so turn left and right into the arrow keys it already handles.
+IP = 'Lcom/android/quickstep/util/InputConsumerProxy;'
+PAD_FIELD = '.field private mTouchInProgress:Z\n'
+PAD = '''    check-cast v0, Landroid/view/MotionEvent;
+
+    .line 75
+'''
+PAD_FIX = f'''    check-cast v0, Landroid/view/MotionEvent;
+
+    const/16 v3, 0x10
+    invoke-virtual {{v0, v3}}, Landroid/view/MotionEvent;->isFromSource(I)Z
+    move-result v3
+    if-eqz v3, :touch
+    invoke-direct {{p0, v0}}, {IP}->onPadEvent(Landroid/view/MotionEvent;)V
+    return v1
+    :touch
+
+    .line 75
+'''
+PAD_KEY = '''# virtual methods
+.method public destroy()V
+'''
+PAD_KEY_FIX = f'''.method private onPadEvent(Landroid/view/MotionEvent;)V
+    .registers 5
+    const/16 v0, 0xf
+    invoke-virtual {{p1, v0}}, Landroid/view/MotionEvent;->getAxisValue(I)F
+    move-result v0
+    invoke-virtual {{p1}}, Landroid/view/MotionEvent;->getX()F
+    move-result v1
+    add-float/2addr v0, v1
+    add-float/2addr v0, v0
+    float-to-int v0, v0
+    invoke-static {{v0}}, Ljava/lang/Integer;->signum(I)I
+    move-result v0
+    iget v1, p0, {IP}->mPadDirection:I
+    if-eq v0, v1, :done
+    iput v0, p0, {IP}->mPadDirection:I
+    if-eqz v0, :done
+    iget-boolean v1, p0, {IP}->mTouchInProgress:Z
+    if-nez v1, :done
+    const/16 v1, 0x15
+    if-ltz v0, :send
+    const/16 v1, 0x16
+    :send
+    new-instance v0, Landroid/view/KeyEvent;
+    const/4 v2, 0x0
+    invoke-direct {{v0, v2, v1}}, Landroid/view/KeyEvent;-><init>(II)V
+    invoke-direct {{p0, v0}}, {IP}->onInputConsumerEvent(Landroid/view/InputEvent;)Z
+    :done
+    return-void
+.end method
+
+''' + PAD_KEY
+# The card list only gets a key if something in it is focused, which it isn't after a touch.
+OVERVIEW_KEY = f'''    invoke-virtual {{v0, p1}}, {SA}->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+'''
+OVERVIEW_KEY_FIX = OVERVIEW_KEY + f'''    move-result v0
+    if-nez v0, :handled
+    iget-object v0, p0, Lcom/android/quickstep/inputconsumers/OverviewInputConsumer;->mActivity:{SA}
+    invoke-virtual {{v0}}, {SA}->getOverviewPanel()Landroid/view/View;
+    move-result-object v0
+    invoke-virtual {{v0, p1}}, Landroid/view/View;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+    :handled
+'''
 PATCHES = (
     ('views/TaskView', LAUNCH, LAUNCH_FIX),
     ('views/RecentsView', RUNNING, RUNNING + '.field public mLastTaskId:I\n'),
@@ -301,6 +366,10 @@ PATCHES = (
     ('AbsSwipeUpHandler', DRAWN, DRAWN_FIX),
     ('OrientationRectF', TOUCH + '80\n', TOUCH_FIX + '80\n'),
     ('OrientationRectF', TOUCH + '96\n', TOUCH_FIX + '96\n'),
+    ('util/InputConsumerProxy', PAD_FIELD, PAD_FIELD + '.field private mPadDirection:I\n'),
+    ('util/InputConsumerProxy', PAD, PAD_FIX),
+    ('util/InputConsumerProxy', PAD_KEY, PAD_KEY_FIX),
+    ('inputconsumers/OverviewInputConsumer', OVERVIEW_KEY, OVERVIEW_KEY_FIX),
 )
 
 
