@@ -17,19 +17,19 @@ It only changes the Thor's own Recents app. The changed methods are listed in [N
 
 [![Tapping the Files card does nothing, and the browser card then shows the home screen](img/bug.gif)](img/bug.mp4)
 
-| Stock | Fixed |
-|---|---|
-| Tapping the card of an app that is already open on the bottom screen does nothing | Recents closes and the app on the top screen stays |
-| After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | The card looks normal and opens its app |
-| Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | The app on the top screen stays |
-| After the Recents app restarts, it can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | No extra card, and every card shows its own app |
-| While a picture-in-picture window is open, a bottom-screen app's card can show the home screen instead of the app | The card shows its own app |
-| Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up onto it | It switches to the previous app on the top screen |
-| Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | It goes back to the previous app on the top screen |
-| When the app on the top screen is in portrait, tapping a card in Recents can do nothing | The card opens its app |
-| With Quickstep as the home app, using Recents with the Thor held upside down can stack the cards vertically, over the buttons | The cards are side by side |
-| The controller does nothing in Recents when it was opened from an app | The d-pad and the left stick move between the cards and the buttons below them. A, Y and Start open the card, X closes it and B goes back |
-| Turning dark mode on or off can crash the Recents app | It keeps running |
+| Bugs | Why it happens in the stock code | Fixed |
+|---|---|---|
+| Tapping the card of an app that is already open on the bottom screen does nothing | Recents on the top screen waits for the system to report that the app has come to the front. An app that is already in front never triggers that, and the code that closes Recents directly only works on the bottom screen | Recents closes and the app on the top screen stays |
+| After that, the top app's card turns transparent, shows the home screen behind it, and opens the home screen when tapped | To open the bottom-screen app, the system also brings the home screen to the front on the top screen, and doesn't tell the Recents app. Recents still thinks the top app is running, so it leaves its card see-through to show the live app | The card looks normal and opens its app |
+| Tapping a bottom-screen app's card after opening the notification shade in Recents puts the home screen over the app on the top screen | Opening the shade ends the transition into Recents. After that, the system brings the home screen to the front as above, or, if Quickstep is the home app, Recents forgets which app it was opened from | The app on the top screen stays |
+| After the Recents app restarts, it can show an extra blank card with the home screen behind it, or the top app inside a bottom-screen app's card | After a restart, Recents asks the system which apps are open and takes the first one for the top screen's app. The system often lists the bottom screen's app first | No extra card, and every card shows its own app |
+| While a picture-in-picture window is open, a bottom-screen app's card can show the home screen instead of the app | Recents takes the picture-in-picture window for the top screen's app, then leaves that window out. The bottom-screen app is next in its list, so it is taken for the top one | The card shows its own app |
+| Swiping sideways along the bottom edge of the top screen can pull a bottom-screen app up onto it | The swipe opens the next card on the top screen without checking which screen its app is on | It switches to the previous app on the top screen |
+| Pressing Recents twice doesn't go back to the previous app on the top screen if you used a bottom-screen app in between | The second press picks the next card without checking which screen its app is on | It goes back to the previous app on the top screen |
+| When the app on the top screen is in portrait, tapping a card in Recents can do nothing | Recents is always drawn in landscape, so touches have to be turned to match. The stock code ignores that the touch may already be turned, and assumes a fixed direction for Recents instead of the real one | The card opens its app |
+| With Quickstep as the home app, using Recents with the Thor held upside down can stack the cards vertically, over the buttons | The layout code treats upside down like a quarter turn, which needs a vertical layout | The cards are side by side |
+| The controller does nothing in Recents when it was opened from an app | The d-pad and the stick are taken for touches and dropped. The buttons are reported as already handled, so Android doesn't turn them into the keys Recents understands | The d-pad and the left stick move between the cards and the buttons below them. A, Y and Start open the card, X closes it and B goes back |
+| Turning dark mode on or off can crash the Recents app | When its screen is recreated, Recents stops listening for the screen turning off. Only the bottom screen ever started listening, so on the top screen this is an error | It keeps running |
 
 ### Known issues
 
